@@ -1,0 +1,16 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8787
+  },
+  "collection": {
+    "interval_seconds": 2.0,
+    "top_processes": 3
+  },
+  "alerts": {
+    "cpu_percent_threshold": 85.0,
+    "ram_percent_threshold": 80.0,
+    "disk_percent_threshold": 90.0,
+    "process_ram_mb_threshold": 2048.0
+  }
+}
