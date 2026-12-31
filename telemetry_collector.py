@@ -10,6 +10,7 @@ from pathlib import Path
 import psutil
 
 CONFIG_PATH = Path(__file__).parent / "config.json"
+WEB_INDEX = Path(__file__).parent / "web" / "index.html"
 LHM_URL = "http://localhost:8085/data.json"
 
 # Estado em memória para calcular a taxa de rede (bytes/s) entre chamadas
@@ -270,8 +271,21 @@ def make_handler(config: dict, system_info: dict):
             self.end_headers()
             self.wfile.write(body)
 
+        def _send_html(self, file_path: Path):
+            if not file_path.exists():
+                self._send_json({"error": "index_not_found"}, status=404)
+                return
+            body = file_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
-            if self.path == "/system-info":
+            if self.path in {"/", "/index.html"}:
+                self._send_html(WEB_INDEX)
+            elif self.path == "/system-info":
                 self._send_json(system_info)
             elif self.path == "/telemetry":
                 self._send_json(collect_telemetry(config))
@@ -302,8 +316,8 @@ def main():
             continue
 
     server = ThreadingHTTPServer((host, port), make_handler(config, system_info))
-    print(f"[desk-pulse] Rodando em http://localhost:{port}")
-    print(f"[desk-pulse] Endpoints: /health | /system-info | /telemetry")
+    print(f"[desk-pulse] Rodando em http://{host}:{port}")
+    print(f"[desk-pulse] Painel Web: / | Endpoints: /health | /system-info | /telemetry")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
